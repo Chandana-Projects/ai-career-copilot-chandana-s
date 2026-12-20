@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareerPilot AI — Smart Resume Analyzer</title>
+<style>
+/* ══════════════════════════════════════════
+   🎨 CUSTOMIZE YOUR sRAND COLORS HERE
+   Change these 2 values to match your brand
+   ═══════════════════════════════════════════ */
+:root {
+  --primary: #0f172a;      /* Dark navy (header, text) */
+  --accent: #ea580c;       /* Orange (buttons, highlights) */
+  --accent-hover: #c2410c; /* Darker orange on hover */
+  --bg: #f8fafc;           /* Page background */
+  --card: #ffffff;         /* Card background */
+  --text: #1e293b;         /* Main text */
+  --muted: #64748b;        /* Secondary text */
+  --success: #16a34a;      /* Green for good scores */
+  --warning: #f59e0b;      /* Amber for warnings */
+  --danger: #dc2626;       /* Red for errors */
+  --border: #e2e8f0;       /* Borders */
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* Header */
+header {
+  background: linear-gradient(135deg, var(--primary) 0%, #1e293b 100%);
+  color: white;
+  padding: 40px 20px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+header::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -20%;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+  opacity: 0.15;
+  border-radius: 50%;
+}
+header h1 {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: 8px;
+  position: relative;
+}
+header h1 span { color: var(--accent); }
+header p {
+  font-size: 16px;
+  opacity: 0.85;
+  max-width: 500px;
+  margin: 0 auto;
+  position: relative;
+}
+header .badge {
+  display: inline-block;
+  background: var(--accent);
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-top: 12px;
+  letter-spacing: 0.5px;
+  position: relative;
+}
+
+/* Container */
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 30px 20px;
+}
+
+/* Input Section */
+.input-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+@media (max-width: 768px) {
+  .input-grid { grid-template-columns: 1fr; }
+  header h1 { font-size: 28px; }
+}
+
+.input-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.input-card h3 {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.input-card h3 .icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+.input-card:nth-child(1) h3 .icon { background: #fef3c7; }
+.input-card:nth-child(2) h3 .icon { background: #dbeafe; }
+
+textarea {
+  width: 100%;
+  min-height: 180px;
+  padding: 14px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  transition: border-color 0.2s;
+  background: #fafafa;
+}
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: white;
+}
+textarea::placeholder { color: #94a3b8; }
+
+/* Analyze Button */
+.analyze-btn {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
+}
+.analyze-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(234, 88, 12, 0.4);
+}
+.analyze-btn:active { transform: translateY(0); }
+.analyze-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Loading */
+.loading {
+  text-align: center;
+  padding: 40px;
+  color: var(--muted);
+}
+.loading .spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 16px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Error */
+.error-box {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  padding: 16px 20px;
+  border-radius: 12px;
+  margin: 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Results */
+.results { margin-top: 30px; }
+.result-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  animation: slideUp 0.4s ease both;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: none; }
+}
+.result-card:nth-child(2) { animation-delay: 0.1s; }
+.result-card:nth-child(3) { animation-delay: 0.2s; }
+.result-card:nth-child(4) { animation-delay: 0.3s; }
+.result-card:nth-child(5) { animation-delay: 0.4s; }
+
+.result-card h4 {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Score Card */
+.score-card {
+  text-align: center;
+  padding: 30px 24px;
+}
+.score-circle {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  position: relative;
+}
+.score-circle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  padding: 4px;
+  background: conic-gradient(var(--accent) var(--score-deg, 0deg), var(--border) 0deg);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.score-number {
+  font-size: 48px;
+  font-weight: 800;
+  color: var(--primary);
+  line-height: 1;
+}
+.score-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+  font-weight: 600;
+}
+.score-message {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* Keywords */
+.keyword-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.keyword {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid #fde68a;
+}
+
+/* Lists */
+.insight-list { list-style: none; }
+.insight-list li {
+  padding: 10px 0 10px 28px;
+  position: relative;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.insight-list li:last-child { border-bottom: none; }
+.insight-list li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 20px;
+  height: 20px;
+  background: #dcfce7;
+  color: var(--success);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+.improvement-list li::before {
+  content: '';
+  background: #fef3c7;
+  font-size: 10px;
+}
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 30px 20px;
+  color: var(--muted);
+  font-size: 13px;
+  border-top: 1px solid var(--border);
+  margin-top: 40px;
+}
+footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+footer a:hover { text-decoration: underline; }
+
+/* Tips box */
+.tips-box {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin: 20px 0;
+  font-size: 13px;
+  color: #0c4a6e;
+}
+.tips-box strong { color: #075985; }
+
+/* Dark Mode */
+body.dark-mode {
+  --primary: #f1f5f9;
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #334155;
+}
+
+body.dark-mode textarea {
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+
+body.dark-mode textarea:focus {
+  background: #1e293b;
+}
+
+body.dark-mode .tips-box {
+  background: #172554;
+  border-color: #1e40af;
+  color: #bfdbfe;
+}
+
+body.dark-mode .tips-box strong {
+  color: #dbeafe;
+}
+
+body.dark-mode .keyword {
+  background: #422006;
+  color: #fde68a;
+  border-color: #854d0e;
+}
+
+body.dark-mode .insight-list li {
+  border-color: #334155;
+}
+
+/* CareerPilot AI - Advanced Feature Dashboard */
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.feature-panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 18px;
+  min-width: 0;
+}
+
+.feature-panel h4 {
+  margin-bottom: 14px;
+}
+
+.skill-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skill-tag {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.skill-matched {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.skill-missing {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.priority {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 20px;
+  padding: 4px 9px;
+}
+
+.priority-high {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.priority-medium {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.priority-low {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.feature-item {
+  border-bottom: 1px solid var(--border);
+  padding: 12px 0;
+}
+
+.feature-item:last-child {
+  border-bottom: none;
+}
+
+.feature-item p {
+  margin-top: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.feature-action {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px;
+  margin: 10px 0;
+  background: var(--bg);
+}
+
+.feature-action p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.copy-btn {
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 7px;
+  padding: 7px 12px;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+body.dark-mode .skill-matched {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+body.dark-mode .skill-missing {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+body.dark-mode .priority-high {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+body.dark-mode .priority-medium {
+  background: #78350f;
+  color: #fde68a;
+}
+
+body.dark-mode .priority-low {
+  background: #1e3a8a;
+  color: #bfdbfe;
+}
+
+@media (max-width: 700px) {
+  .feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #themeToggle {
+    position: static !important;
+    margin-bottom: 12px;
+  }
+}
+
+
+
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<header>
+  <button id="themeToggle"
+  onclick="toggleDarkMode()"
+  style="position:absolute; top:15px; right:20px;
+  padding:10px 15px; border:1px solid #64748b;
+  border-radius:10px; background:#1e293b;
+  color:white; cursor:pointer; z-index:2;">
+  🌙 Dark Mode
+</button>
+  <!-- ✏️ CUSTOMIZE: Change your app name here -->
+<h1>CareerPilot <span>AI</span></h1>
+<p>Your intelligent career companion. Analyze your resume,
+identify skill gaps, and get job-ready with AI.</p>
+  <div class="badge">POWERED BY GEMINI AI</div>
+</header>
+
+<div class="container">
+
+  <!-- Input Section -->
+  <div class="input-grid">
+    <div class="input-card">
+      <h3><span class="icon">📄</span> Your Resume</h3>
+      <textarea id="resume" placeholder="Paste your full resume text here...&#10;&#10;Include:&#10;- Your name and contact&#10;- Work experience&#10;- Skills&#10;- Education&#10;- Projects"></textarea>
+    </div>
+    <div class="input-card">
+      <h3><span class="icon"></span> Job Description</h3>
+      <textarea id="jobDesc" placeholder="Paste the job description here...&#10;&#10;Include:&#10;- Job title&#10;- Required skills&#10;- Responsibilities&#10;- Qualifications"></textarea>
+    </div>
+  </div>
+
+  <button id="analyzeBtn" class="analyze-btn" onclick="analyzeResume()">
+    <span>🚀</span> Analyze Resume
+  </button>
+
+  <div class="tips-box" style="margin-top: 20px;">
+    <strong> Pro Tip:</strong> For best results, paste the <em>full</em> resume text (not just a summary) and the <em>complete</em> job description. The AI will match keywords, skills, and experience.
+  </div>
+
+  <!-- Results Section -->
+  <div id="results" class="results"></div>
+  <!-- Analysis History -->
+<section class="result-card" id="historySection">
+  <h4>📚 Saved Analysis History</h4>
+  <p style="font-size:13px; color:var(--muted); margin-bottom:15px;">
+    Your previous resume analyses are saved in this browser.
+  </p>
+  <div id="historyList">
+    <p style="color:var(--muted); font-size:14px;">
+      No saved analyses yet. Analyze a resume to get started!
+    </p>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <!-- ✏️ CUSTOMIZE: Change footer text to your name -->
+ <p>Built by <strong>Chandana S</strong> · AI/ML & Web Development Intern · 2026</p>
+  <p style="margin-top: 6px;">Powered by Google Gemini API · <a href="https://apnoai.com">apnoai.com</a></p>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   🔑 STEP 1: PASTE YOUR GEMINI API KEY BELOW
+   Get free key from: https://aistudio.google.com
+   ═══════════════════════════════════════════════════ */
+
+
+/* ═══════════════════════════════════════════════════
+   🧠 STEP 2: CUSTOMIZE YOUR SYSTEM PROMPT
+   This is the "brain" of your AI. Edit it to change
+   how the AI analyzes resumes.
+   
+   Try these variations:
+   - Option A: General career coach (default)
+   - Option B: Tech recruiter (focus on coding skills)
+   - Option C: Fresh grad advisor (focus on internships)
+   ═══════════════════════════════════════════════════ */
+
+
+/* ═══════════════════════════════════════════════════
+   ⚙️ CORE LOGIC — Do not edit unless you know JS
+   ═══════════════════════════════════════════════════ */
+
+async function analyzeResume() {
+  const resume = document.getElementById('resume').value.trim();
+  const jobDesc = document.getElementById('jobDesc').value.trim();
+  const resultsDiv = document.getElementById('results');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+
+  // Validation
+  if (!resume || !jobDesc) {
+    resultsDiv.innerHTML = `
+      <div class="error-box">
+        <span style="font-size: 20px;">⚠️</span>
+        <div>
+          <strong>Please fill in both fields</strong><br>
+          <span style="font-size: 13px;">Paste your resume AND the job description to get AI feedback.</span>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (resume.length < 50 || jobDesc.length < 50) {
+    resultsDiv.innerHTML = `
+      <div class="error-box">
+        <span style="font-size: 20px;">⚠️</span>
+        <div>
+          <strong>Content too short</strong><br>
+          <span style="font-size: 13px;">Please paste the full resume and complete job description for accurate analysis.</span>
+        </div>
+      </div>`;
+    return;
+  }
+
+  
+
+  // Show loading
+  analyzeBtn.disabled = true;
+  analyzeBtn.innerHTML = '<span class="spinner" style="width: 20px; height: 20px; border-width: 2px;"></span> AI is analyzing...';
+  resultsDiv.innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      <p style="font-weight: 600;">Analyzing your resume against the job description...</p>
+      <p style="font-size: 13px; margin-top: 8px;">This usually takes 5-10 seconds</p>
+    </div>`;
+
+ 
+  try {
+    const response = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        resume: resume,
+        jobDesc: jobDesc
+      })
+    });
+
+    const analysis = await response.json();
+
+    if (!response.ok) {
+      throw new Error(analysis.error || 'Analysis failed');
+    }
+window.currentAnalysis = analysis;
+displayResults(analysis);
+saveAnalysis(analysis, resume, jobDesc);
+  } catch (error) {
+    resultsDiv.innerHTML = `
+    
+      <div class="error-box">
+        <span style="font-size: 20px;">❌</span>
+        <div>
+          <strong>Analysis Failed</strong><br>
+          <span style="font-size: 13px;">${error.message}<br><br>
+          Common fixes:<br>
+          • Check your API key is correct<br>
+          • Wait 1 minute and try again (rate limit)<br>
+          • Make sure resume + job description are detailed</span>
+        </div>
+      </div>`;
+  } finally {
+    analyzeBtn.disabled = false;
+    analyzeBtn.innerHTML = '<span>🚀</span> Analyze Resume';
+  }
+}
+
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function displayResults(analysis) {
+  const resultsDiv = document.getElementById("results");
+
+ const rawScore = Number(analysis?.ats_score);
+const score = Number.isFinite(rawScore)
+  ? Math.min(100, Math.max(0, rawScore))
+  : 0;
+  const scoreDeg = score * 3.6;
+
+  let scoreColor = "var(--danger)";
+  let scoreMessage = "Low match — major revisions needed";
+
+  if (score >= 80) {
+    scoreColor = "var(--success)";
+    scoreMessage = "Excellent match! Your resume is well optimized.";
+  } else if (score >= 60) {
+    scoreColor = "var(--warning)";
+    scoreMessage = "Good match — some improvements can help.";
+  } else if (score >= 40) {
+    scoreMessage = "Fair match — consider significant updates.";
+  }
+
+  const list = items => (items || [])
+    .map(item => `<li>${escapeHTML(item)}</li>`)
+    .join("");
+
+  const matchedSkills = analysis.matched_skills || [];
+  const missingSkills = analysis.missing_skills || [];
+  const roadmap = analysis.learning_roadmap || [];
+  const questions = analysis.interview_questions || [];
+  const compatibility = analysis.compatibility || {};
+
+  resultsDiv.innerHTML = `
+    <div class="result-card">
+      <button class="analyze-btn" onclick="exportAnalysisPDF()">
+        📥 Download Complete Career Report (PDF)
+      </button>
+    </div>
+    
+
+    <div class="result-card score-card">
+      <h4 style="justify-content:center;">🎯 ATS Match Score</h4>
+      <div class="score-circle" style="--score-deg:${scoreDeg}deg;">
+        <div class="score-number" style="color:${scoreColor};">${score}</div>
+        <div class="score-label">out of 100</div>
+      </div>
+      <p class="score-message">${escapeHTML(scoreMessage)}</p>
+    </div>
+
+    <div class="feature-panel">
+      <h4>📊 Job Role Compatibility</h4>
+      <h2>${escapeHTML(compatibility.level || "Not available")}</h2>
+      <p>${escapeHTML(compatibility.explanation || "No explanation available.")}</p>
+    </div>
+
+    <div class="result-card">
+      <h4>📝 AI Candidate Summary</h4>
+      <p>${escapeHTML(analysis.summary || "No summary provided.")}</p>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-panel">
+        <h4>✅ Matched Skills (${matchedSkills.length})</h4>
+        <div class="skill-tags">
+          ${matchedSkills.length
+            ? matchedSkills.map(skill =>
+                `<span class="skill-tag skill-matched">${escapeHTML(skill)}</span>`
+              ).join("")
+            : "<p>No matched skills identified.</p>"}
+        </div>
+      </div>
+
+      <div class="feature-panel">
+        <h4>⚠️ Missing Skills (${missingSkills.length})</h4>
+        <div class="skill-tags">
+          ${missingSkills.length
+            ? missingSkills.map(item =>
+                `<span class="skill-tag skill-missing">${escapeHTML(item.skill)}</span>`
+              ).join("")
+            : "<p>No major skill gaps identified.</p>"}
+        </div>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <h4>🔍 Detailed Skill Gap Analysis</h4>
+      ${missingSkills.length
+        ? missingSkills.map(item => {
+            const priority = ["High", "Medium", "Low"].includes(item.priority)
+              ? item.priority : "Medium";
+
+            return `
+              <div class="feature-item">
+                <strong>${escapeHTML(item.skill)}</strong>
+                <span class="priority priority-${priority.toLowerCase()}">
+                  ${priority} Priority
+                </span>
+                <p><strong>Why needed:</strong> ${escapeHTML(item.reason)}</p>
+                <p><strong>How to improve:</strong> ${escapeHTML(item.suggestion)}</p>
+              </div>
+            `;
+          }).join("")
+        : "<p>No significant missing skills identified.</p>"}
+    </div>
+
+    <div class="result-card">
+      <h4>💪 Resume Strengths</h4>
+      <ul class="insight-list">${list(analysis.strengths)}</ul>
+    </div>
+
+    <div class="result-card">
+      <h4>🔑 Missing Job Keywords</h4>
+      <div class="keyword-list">
+        ${(analysis.missing_keywords || []).length
+          ? analysis.missing_keywords.map(keyword =>
+              `<span class="keyword">${escapeHTML(keyword)}</span>`
+            ).join("")
+          : "<p>No missing keywords identified.</p>"}
+      </div>
+    </div>
+
+    <div class="result-card">
+      <h4>💡 Resume Improvement Suggestions</h4>
+      <ul class="insight-list improvement-list">
+        ${list(analysis.improvements)}
+      </ul>
+    </div>
+
+    <div class="result-card">
+  <h4>✍️ Improved Professional Summary</h4>
+  <div class="feature-action">
+    <p>${escapeHTML(analysis.improved_summary || "Not available.")}</p>
+    <button class="copy-btn"
+      onclick="copyText(window.currentAnalysis.improved_summary || '')">
+      📋 Copy Summary
+    </button>
+  </div>
+</div>
+
+    <div class="result-card">
+  <h4>🚀 Improved Project Bullet Points</h4>
+  ${(analysis.improved_project_bullets || []).length
+    ? analysis.improved_project_bullets.map(item =>
+        `<div class="feature-action">
+          ${escapeHTML(item)}
+        </div>`
+      ).join("")
+    : "<p>No project suggestions available.</p>"}
+
+  <button class="copy-btn"
+    onclick="copyText((window.currentAnalysis.improved_project_bullets || []).join('\n'))">
+    📋 Copy Project Bullets
+  </button>
+</div>
+
+    <div class="result-card">
+      <h4>📅 Personalized 7-Day Learning Roadmap</h4>
+      ${roadmap.length
+        ? roadmap.map(day => `
+            <div class="feature-item">
+              <strong>${escapeHTML(day.day)}</strong>
+              <p><strong>Topic:</strong> ${escapeHTML(day.topic)}</p>
+              <p><strong>Task:</strong> ${escapeHTML(day.task)}</p>
+              <p><strong>Expected outcome:</strong> ${escapeHTML(day.outcome)}</p>
+            </div>
+          `).join("")
+        : "<p>Learning roadmap unavailable.</p>"}
+    </div>
+
+    <div class="result-card">
+      <h4>🎤 AI Interview Preparation</h4>
+      ${questions.length
+        ? questions.map((item, index) => `
+            <div class="feature-item">
+              <strong>Question ${index + 1}: ${escapeHTML(item.category)}</strong>
+              <p style="color:var(--text);">
+                ${escapeHTML(item.question)}
+              </p>
+              <p><strong>Sample answer:</strong> ${escapeHTML(item.sample_answer)}</p>
+            </div>
+          `).join("")
+        : "<p>Interview questions unavailable.</p>"}
+    </div>
+
+    <div class="result-card">
+      <h4>🎯 Your Next Action Plan</h4>
+      <ul class="insight-list">
+        ${list(compatibility.next_steps)}
+      </ul>
+    </div>
+
+    <div class="tips-box">
+      <strong>CareerPilot Recommendation:</strong>
+      Use this analysis as a preparation guide. Learn missing skills,
+      improve your resume using genuine experience, and practise the
+      suggested interview questions.
+    </div>
+  `;
+
+  resultsDiv.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+function exportAnalysisPDF() {
+  if (!window.jspdf) {
+    alert("PDF library is not loaded. Refresh the page and try again.");
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  const analysis = window.currentAnalysis;
+
+  if (!analysis) {
+    alert("Please analyze a resume before downloading the report.");
+    return;
+  }
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 18;
+  const contentWidth = pageWidth - margin * 2;
+  let y = 20;
+
+  function checkPage(height = 10) {
+    if (y + height > pageHeight - 18) {
+      doc.addPage();
+      y = 20;
+    }
+  }
+
+  function heading(title) {
+    checkPage(16);
+    y += 5;
+    doc.setFillColor(15, 23, 42);
+    doc.roundedRect(margin, y - 6, contentWidth, 11, 2, 2, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text(title, margin + 4, y + 1);
+    y += 15;
+  }
+
+  function paragraph(value) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(51, 65, 85);
+
+    const lines = doc.splitTextToSize(
+      String(value || "Not provided"),
+      contentWidth - 4
+    );
+
+    lines.forEach(line => {
+      checkPage(7);
+      doc.text(line, margin + 2, y);
+      y += 6;
+    });
+
+    y += 3;
+  }
+
+  function bulletList(items) {
+    (items || []).forEach(item => {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+
+      const lines = doc.splitTextToSize(
+        String(item),
+        contentWidth - 12
+      );
+
+      checkPage(lines.length * 6 + 3);
+
+      doc.setTextColor(234, 88, 12);
+      doc.text("-", margin + 3, y);
+
+      doc.setTextColor(51, 65, 85);
+      lines.forEach(line => {
+        doc.text(line, margin + 9, y);
+        y += 6;
+      });
+
+      y += 2;
+    });
+  }
+
+  // Header
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, pageWidth, 42, "F");
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(21);
+  doc.text("CareerPilot AI", margin, 19);
+
+  doc.setFontSize(11);
+  doc.setFont("helvetica", "normal");
+  doc.text("Resume Analysis Report", margin, 29);
+
+  y = 55;
+
+  // ATS score
+  heading("ATS MATCH SCORE");
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(27);
+  doc.setTextColor(234, 88, 12);
+  doc.text(`${analysis.ats_score}/100`, margin + 3, y);
+  y += 13;
+
+  // Summary
+  heading("AI SUMMARY");
+  paragraph(analysis.summary);
+
+  // Strengths
+  heading("RESUME STRENGTHS");
+  bulletList(analysis.strengths);
+
+  // Missing keywords
+  heading("MISSING KEYWORDS");
+  bulletList(analysis.missing_keywords);
+
+  // Improvements
+  heading("RECOMMENDED IMPROVEMENTS");
+  bulletList(analysis.improvements);
+
+  // Skill Gap Analysis
+  heading("MATCHED SKILLS");
+  bulletList(analysis.matched_skills);
+
+  heading("MISSING SKILLS AND PRIORITIES");
+  (analysis.missing_skills || []).forEach(item => {
+    paragraph(
+      `${item.skill} | ${item.priority} Priority\n` +
+      `Reason: ${item.reason}\n` +
+      `Suggestion: ${item.suggestion}`
+    );
+  });
+
+  heading("PERSONALIZED LEARNING ROADMAP");
+  (analysis.learning_roadmap || []).forEach(item => {
+    paragraph(
+      `${item.day}: ${item.topic}\n` +
+      `Task: ${item.task}\n` +
+      `Outcome: ${item.outcome}`
+    );
+  });
+
+  heading("INTERVIEW PREPARATION");
+  (analysis.interview_questions || []).forEach((item, index) => {
+    paragraph(
+      `Q${index + 1}: ${item.question}\n` +
+      `Sample answer: ${item.sample_answer}`
+    );
+  });
+
+  heading("IMPROVED PROFESSIONAL SUMMARY");
+  paragraph(analysis.improved_summary);
+
+  heading("IMPROVED PROJECT BULLETS");
+  bulletList(analysis.improved_project_bullets);
+
+  heading("JOB COMPATIBILITY");
+  paragraph(
+    `${analysis.compatibility?.level || "Not available"}: ` +
+    `${analysis.compatibility?.explanation || ""}`
+  );
+
+  heading("NEXT STEPS");
+  bulletList(analysis.compatibility?.next_steps);
+
+
+  // Footer on each page
+  const totalPages = doc.internal.getNumberOfPages();
+
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setTextColor(120, 120, 120);
+    doc.text(
+      `CareerPilot AI | Chandana S | Page ${i} of ${totalPages}`,
+      margin,
+      pageHeight - 8
+    );
+  }
+
+  doc.save("CareerPilot_AI_Resume_Report.pdf");
+}
+
+const HISTORY_KEY = "careerPilotHistory";
+
+function saveAnalysis(analysis, resume, jobDesc) {
+  let history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+
+  const record = {
+    id: Date.now(),
+    date: new Date().toLocaleString(),
+    resume: resume,
+    jobDesc: jobDesc,
+    analysis: analysis
+  };
+
+  history.unshift(record);
+
+  history = history.slice(0, 20);
+
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+
+  displayHistory();
+}
+
+function displayHistory() {
+  const historyList = document.getElementById("historyList");
+  const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+
+  if (history.length === 0) {
+    historyList.innerHTML = "<p>No saved analyses yet.</p>";
+    return;
+  }
+
+  historyList.innerHTML = history.map(item => `
+    <div style="padding:15px; border:1px solid var(--border);
+                border-radius:10px; margin-bottom:10px;">
+      <strong>ATS Score: ${item.analysis.ats_score}/100</strong>
+      <p style="font-size:12px;color:var(--muted);">${item.date}</p>
+
+      <button onclick="viewHistory(${item.id})">View</button>
+      <button onclick="deleteHistory(${item.id})">Delete</button>
+    </div>
+  `).join("");
+}
+
+
+function viewHistory(id) {
+  const history = JSON.parse(
+    localStorage.getItem(HISTORY_KEY) || "[]"
+  );
+
+  const item = history.find(record => record.id === id);
+
+  if (!item) return;
+
+  // Set the selected historical analysis
+  window.currentAnalysis = item.analysis;
+
+  // Restore the original inputs
+  document.getElementById("resume").value = item.resume;
+  document.getElementById("jobDesc").value = item.jobDesc;
+
+  // Display the selected analysis
+  displayResults(item.analysis);
+
+  document.getElementById("results").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+function deleteHistory(id) {
+  let history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+
+  history = history.filter(item => item.id !== id);
+
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+
+  displayHistory();
+}
+
+displayHistory();
+
+function toggleDarkMode() {
+  const isDark = document.body.classList.toggle("dark-mode");
+
+  localStorage.setItem("careerPilotTheme", isDark ? "dark" : "light");
+
+  document.getElementById("themeToggle").textContent =
+    isDark ? "☀️ Light Mode" : "🌙 Dark Mode";
+}
+
+// Restore saved theme when the page opens
+function loadTheme() {
+  const savedTheme = localStorage.getItem("careerPilotTheme");
+  const isDark = savedTheme === "dark";
+
+  document.body.classList.toggle("dark-mode", isDark);
+
+  document.getElementById("themeToggle").textContent =
+    isDark ? "☀️ Light Mode" : "🌙 Dark Mode";
+}
+
+loadTheme();
+async function copyText(text) {
+  try {
+    const content = String(text || "").trim();
+
+    if (!content) {
+      alert("Nothing available to copy!");
+      return;
+    }
+
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(content);
+    } else {
+      const textarea = document.createElement("textarea");
+      textarea.value = content;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      const success = document.execCommand("copy");
+      textarea.remove();
+
+      if (!success) throw new Error("Clipboard copy failed");
+    }
+
+    alert("Copied successfully!");
+  } catch (error) {
+    console.error("Copy error:", error);
+    alert("Copy failed. Check the browser Console.");
+  }
+}
+
+</script>
+
+
+</body>
+</html>
