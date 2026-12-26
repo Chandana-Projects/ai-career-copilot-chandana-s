@@ -852,19 +852,24 @@ const score = Number.isFinite(rawScore)
       </ul>
     </div>
 
-    <div class="result-card">
+   
+<div class="result-card">
   <h4>✍️ Improved Professional Summary</h4>
+
   <div class="feature-action">
     <p>${escapeHTML(analysis.improved_summary || "Not available.")}</p>
+
     <button class="copy-btn"
-  onclick="copyProjectBullets()">
-  📋 Copy All Project Bullets
-</button>
+      onclick="copyText(window.currentAnalysis?.improved_summary)">
+      📋 Copy Summary
+    </button>
   </div>
 </div>
 
-    <div class="result-card">
+   
+<div class="result-card">
   <h4>🚀 Improved Project Bullet Points</h4>
+
   ${(analysis.improved_project_bullets || []).length
     ? analysis.improved_project_bullets.map(item =>
         `<div class="feature-action">
@@ -874,8 +879,8 @@ const score = Number.isFinite(rawScore)
     : "<p>No project suggestions available.</p>"}
 
   <button class="copy-btn"
-    onclick="copyText((window.currentAnalysis.improved_project_bullets || []).join('\n'))">
-    📋 Copy Project Bullets
+    onclick="copyProjectBullets()">
+    📋 Copy All Project Bullets
   </button>
 </div>
 
