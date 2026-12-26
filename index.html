@@ -1225,6 +1225,7 @@ function loadTheme() {
 
 loadTheme();
 
+
 async function copyText(text) {
   const content = String(text || "").trim();
 
@@ -1234,69 +1235,51 @@ async function copyText(text) {
   }
 
   try {
-    // Method 1: Modern browser clipboard API
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(content);
-      alert("Summary copied successfully!");
-      return;
-    }
-
-    // Method 2: Fallback for browsers without clipboard API
-    const textarea = document.createElement("textarea");
-    textarea.value = content;
-    textarea.setAttribute("readonly", "");
-    textarea.style.position = "fixed";
-    textarea.style.left = "-9999px";
-    textarea.style.top = "0";
-
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-    textarea.setSelectionRange(0, textarea.value.length);
-
-    const success = document.execCommand("copy");
-    document.body.removeChild(textarea);
-
-    if (success) {
-      alert("Summary copied successfully!");
     } else {
-      throw new Error("Clipboard access was denied.");
+      const textarea = document.createElement("textarea");
+      textarea.value = content;
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+
+      const success = document.execCommand("copy");
+      textarea.remove();
+
+      if (!success) {
+        throw new Error("Copy operation failed");
+      }
     }
+
+    alert("Copied successfully!");
 
   } catch (error) {
-    console.error("Copy error:", error);
+    console.error("Copy failed:", error);
 
-    // Manual copy fallback
-    window.prompt(
-      "Automatic copying failed. Copy your summary using Ctrl+C:",
-      content
-    );
+    window.prompt("Copy manually using Ctrl+C:", content);
   }
 }
 
-
 async function copyProjectBullets() {
-  const analysis = window.currentAnalysis;
+  const bullets =
+    window.currentAnalysis?.improved_project_bullets;
 
-  if (!analysis || !Array.isArray(analysis.improved_project_bullets)) {
-    alert("Project bullet points are not available.");
-    return;
-  }
-
-  const bullets = analysis.improved_project_bullets
-    .filter(item => typeof item === "string" && item.trim())
-    .map(item => "• " + item.trim());
-
-  if (bullets.length === 0) {
+  if (!Array.isArray(bullets) || bullets.length === 0) {
     alert("No project bullet points available!");
     return;
   }
 
-  const formattedBullets = bullets.join("\n");
+  const formatted = bullets
+    .filter(item => typeof item === "string" && item.trim())
+    .map(item => "• " + item.trim())
+    .join("\n");
 
-  await copyText(formattedBullets);
+  await copyText(formatted);
 }
-
 
 </script>
 
