@@ -857,9 +857,9 @@ const score = Number.isFinite(rawScore)
   <div class="feature-action">
     <p>${escapeHTML(analysis.improved_summary || "Not available.")}</p>
     <button class="copy-btn"
-      onclick="copyText(window.currentAnalysis.improved_summary || '')">
-      📋 Copy Summary
-    </button>
+  onclick="copyProjectBullets()">
+  📋 Copy All Project Bullets
+</button>
   </div>
 </div>
 
@@ -1267,6 +1267,29 @@ async function copyText(text) {
       content
     );
   }
+}
+
+
+async function copyProjectBullets() {
+  const analysis = window.currentAnalysis;
+
+  if (!analysis || !Array.isArray(analysis.improved_project_bullets)) {
+    alert("Project bullet points are not available.");
+    return;
+  }
+
+  const bullets = analysis.improved_project_bullets
+    .filter(item => typeof item === "string" && item.trim())
+    .map(item => "• " + item.trim());
+
+  if (bullets.length === 0) {
+    alert("No project bullet points available!");
+    return;
+  }
+
+  const formattedBullets = bullets.join("\n");
+
+  await copyText(formattedBullets);
 }
 
 
