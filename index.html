@@ -1219,37 +1219,56 @@ function loadTheme() {
 }
 
 loadTheme();
-async function copyText(text) {
-  try {
-    const content = String(text || "").trim();
 
-    if (!content) {
-      alert("Nothing available to copy!");
+async function copyText(text) {
+  const content = String(text || "").trim();
+
+  if (!content) {
+    alert("Nothing available to copy!");
+    return;
+  }
+
+  try {
+    // Method 1: Modern browser clipboard API
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(content);
+      alert("Summary copied successfully!");
       return;
     }
 
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(content);
+    // Method 2: Fallback for browsers without clipboard API
+    const textarea = document.createElement("textarea");
+    textarea.value = content;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.top = "0";
+
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
+
+    const success = document.execCommand("copy");
+    document.body.removeChild(textarea);
+
+    if (success) {
+      alert("Summary copied successfully!");
     } else {
-      const textarea = document.createElement("textarea");
-      textarea.value = content;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-
-      const success = document.execCommand("copy");
-      textarea.remove();
-
-      if (!success) throw new Error("Clipboard copy failed");
+      throw new Error("Clipboard access was denied.");
     }
 
-    alert("Copied successfully!");
   } catch (error) {
     console.error("Copy error:", error);
-    alert("Copy failed. Check the browser Console.");
+
+    // Manual copy fallback
+    window.prompt(
+      "Automatic copying failed. Copy your summary using Ctrl+C:",
+      content
+    );
   }
 }
+
 
 </script>
 
